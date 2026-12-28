@@ -1,0 +1,70 @@
+name: Build Launcher4 Release
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned release APK (R8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+
+      - name: Fetch standalone AOSP compatibility libraries
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse \
+            -b Launcher3-16-s2-release \
+            https://github.com/yuchuangu85/Launcher3.git /tmp/l3deps
+          cd /tmp/l3deps
+          git sparse-checkout set \
+            prebuilts/libs iconloaderlib animationlib shared wm_shared \
+            msdllib flagslib systemUIPluginCore androidx-lib
+          cd "$GITHUB_WORKSPACE"
+          cp -r /tmp/l3deps/prebuilts \
+                /tmp/l3deps/iconloaderlib \
+                /tmp/l3deps/animationlib \
+                /tmp/l3deps/shared \
+                /tmp/l3deps/wm_shared \
+                /tmp/l3deps/msdllib \
+                /tmp/l3deps/flagslib \
+                /tmp/l3deps/systemUIPluginCore \
+                /tmp/l3deps/androidx-lib .
+
+      - name: Build release APK with R8 (unsigned)
+        run: gradle --no-daemon --stacktrace :assembleAospWithoutQuickstepRelease
+
+      - name: Upload unsigned release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Launcher4-release-unsigned
+          path: build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14

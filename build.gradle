@@ -1,0 +1,178 @@
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath GRADLE_CLASS_PATH
+        classpath PROTOBUF_CLASS_PATH
+        classpath KOTLIN
+    }
+}
+
+apply plugin: 'com.android.application'
+apply plugin: 'com.google.protobuf'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'kotlin-kapt'
+
+final String FRAMEWORK_PREBUILTS_DIR = "${rootDir}/prebuilts/libs/"
+
+android {
+    namespace = 'com.android.launcher3'
+    compileSdkVersion COMPILE_SDK
+
+    defaultConfig {
+        applicationId 'com.android.launcher3'
+        minSdkVersion 31
+        targetSdkVersion 36
+        versionCode 1
+        versionName "4.0"
+
+        manifestPlaceholders = [packageName: 'com.android.launcher3']
+        vectorDrawables.useSupportLibrary = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    flavorDimensions "app", "recents"
+
+    productFlavors {
+        aosp {
+            dimension "app"
+            applicationId 'com.android.launcher3'
+            testApplicationId 'com.android.launcher3.tests'
+        }
+        withoutQuickstep {
+            dimension "recents"
+        }
+    }
+
+    sourceSets {
+        main {
+            res.srcDirs = ['res']
+            java.srcDirs = [
+                    'src',
+                    'src_plugins',
+                    'tests/multivalentTests/shared',
+                    'compose/facade/core',
+                    'compose/facade/disabled',
+            ]
+            manifest.srcFile 'AndroidManifest-common.xml'
+            proto {
+                srcDirs = ['protos/', 'protos_overrides/']
+            }
+        }
+
+        aospWithoutQuickstep {
+            java.srcDirs = ['src_no_quickstep']
+            manifest.srcFile 'AndroidManifest.xml'
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            debuggable true
+        }
+        release {
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            // No signingConfig on purpose: produces an unsigned release APK.
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard.flags', 'proguard-rules.pro'
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+kapt {
+    correctErrorTypes = true
+}
+
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:4.33.1"
+    }
+    generateProtoTasks {
+        all().each { task ->
+            task.builtins {
+                remove java
+                java {
+                    option "lite"
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:1.7.1"
+    implementation "androidx.core:core-ktx:1.17.0"
+    implementation "androidx.core:core:1.17.0"
+    implementation "androidx.core:core-animation:1.0.0"
+    implementation "androidx.constraintlayout:constraintlayout:2.2.1"
+    implementation "androidx.customview:customview:1.2.0"
+    implementation "androidx.recyclerview:recyclerview:1.4.0"
+    implementation "androidx.dynamicanimation:dynamicanimation:1.1.0"
+    implementation "androidx.preference:preference:1.2.1"
+    implementation "androidx.slice:slice-builders:1.0.0"
+    implementation "androidx.slice:slice-view:1.0.0"
+    implementation "androidx.graphics:graphics-shapes:1.1.0"
+    implementation "androidx.window:window:1.5.1"
+    implementation "androidx.fragment:fragment:1.8.5"
+    implementation "androidx.lifecycle:lifecycle-common-java8:2.9.1"
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.9.1"
+    implementation "com.google.android.material:material:1.13.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    implementation "com.google.protobuf:protobuf-javalite:4.33.2"
+    implementation "com.airbnb.android:lottie:6.7.1"
+    implementation "com.google.dagger:dagger:2.57.2"
+    kapt "com.google.dagger:dagger-compiler:2.57.2"
+
+    implementation project(':IconLoader')
+    implementation project(':Animation')
+    implementation project(':WMShared')
+    implementation project(':msdl')
+    implementation project(':flags')
+
+    implementation files('prebuilts/libs/SystemUI-statsd.jar')
+    implementation files('prebuilts/libs/am_flags_lib.jar')
+    implementation files('prebuilts/libs/com_android_window_flags.jar')
+    implementation files('prebuilts/libs/com_android_systemui_flags.jar')
+    implementation files('prebuilts/libs/com_android_systemui_shared_flags.jar')
+    implementation files('prebuilts/libs/com_android_wm_shell_flags.jar')
+    implementation files('prebuilts/libs/PlatformAnimationLib.jar')
+    implementation files('prebuilts/libs/PlatformAnimationLib_kotlin.jar')
+    implementation files('prebuilts/libs/PluginAnnotationLib.jar')
+    implementation files('prebuilts/libs/PluginAnnotationLib_kotlin.jar')
+    implementation files('prebuilts/libs/PluginCoreLib.jar')
+    implementation files('prebuilts/libs/PluginCoreLib_kotlin.jar')
+    implementation files('prebuilts/libs/contextualeducationlib.jar')
+    implementation files('prebuilts/libs/tracinglib-platform.jar')
+    implementation files('prebuilts/libs/view_capture_proto.jar')
+    implementation files('prebuilts/libs/view_capture.jar')
+    implementation files('prebuilts/libs/view_capture_kotlin.jar')
+    implementation files('prebuilts/libs/aconfig-annotations-lib.jar')
+
+    compileOnly files('prebuilts/libs/framework-16.jar')
+}
