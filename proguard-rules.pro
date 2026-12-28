@@ -8,6 +8,14 @@
 -mergeinterfacesaggressively
 -repackageclasses 'a'
 
+# Hidden/platform-only APIs referenced by AOSP libraries. They exist on the
+# Android 16 runtime but are intentionally absent from the public SDK stubs.
+-dontwarn android.compat.annotation.UnsupportedAppUsage
+-dontwarn android.provider.DeviceConfig$OnPropertiesChangedListener
+-dontwarn android.util.StatsEvent
+-dontwarn android.util.StatsEvent$Builder
+-dontwarn dalvik.system.CloseGuard
+
 # Keep the metadata R8/reflection-based frameworks need at runtime.
 -keepattributes Signature,InnerClasses,EnclosingMethod,AnnotationDefault
 -keepattributes *Annotation*
