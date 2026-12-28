@@ -63,30 +63,37 @@ jobs:
 
       - name: Complete generated flags
         run: |
-          # flagslib's checked-in Flags.java is missing some methods that already
-          # exist in FeatureFlags/FeatureFlagsImpl. Generate the missing delegates.
+          # Use the newer prebuilt flag jars for systemui/wm.shell and drop the
+          # stale, partial copies checked into flagslib.
+          rm -rf flagslib/src/com/android/wm/shell flagslib/src/com/android/systemui
+
+          # flagslib's checked-in Flags.java files are missing some methods that
+          # already exist in their sibling FeatureFlags. Generate the delegates.
           python3 - <<'PY'
           import re
           from pathlib import Path
 
-          flags_dir = Path("flagslib/src/com/android/launcher3")
-          feature_flags = (flags_dir / "FeatureFlags.java").read_text()
-          flags_path = flags_dir / "Flags.java"
-          flags_src = flags_path.read_text()
-
-          methods = re.findall(r"boolean\s+(\w+)\s*\(\s*\)\s*;", feature_flags)
-          missing = [
-              m for m in methods
-              if not re.search(r"\b" + re.escape(m) + r"\s*\(\s*\)", flags_src)
-          ]
-          addition = "\n".join(
-              f"    public static boolean {m}() {{ return FEATURE_FLAGS.{m}(); }}"
-              for m in missing
-          )
-          idx = flags_src.rfind("}")
-          flags_src = flags_src[:idx] + addition + "\n" + flags_src[idx:]
-          flags_path.write_text(flags_src)
-          print("Added generated Flags methods:", ", ".join(missing) or "(none)")
+          for flags_path in sorted(Path("flagslib/src").rglob("Flags.java")):
+              feature_flags_path = flags_path.with_name("FeatureFlags.java")
+              if not feature_flags_path.exists():
+                  continue
+              feature_flags = feature_flags_path.read_text()
+              flags_src = flags_path.read_text()
+              methods = re.findall(r"boolean\s+(\w+)\s*\(\s*\)\s*;", feature_flags)
+              missing = [
+                  m for m in methods
+                  if not re.search(r"\b" + re.escape(m) + r"\s*\(\s*\)", flags_src)
+              ]
+              if not missing:
+                  continue
+              addition = "\n".join(
+                  f"    public static boolean {m}() {{ return FEATURE_FLAGS.{m}(); }}"
+                  for m in missing
+              )
+              idx = flags_src.rfind("}")
+              flags_src = flags_src[:idx] + addition + "\n" + flags_src[idx:]
+              flags_path.write_text(flags_src)
+              print(f"{flags_path}: added {', '.join(missing)}")
           PY
 
       - name: Build release APK with R8 (unsigned)

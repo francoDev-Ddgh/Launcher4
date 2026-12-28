@@ -110,6 +110,12 @@ subprojects { subproject ->
     afterEvaluate {
         subproject.dependencies {
             compileOnly files(FRAMEWORK_STUB_JAR)
+            implementation files(
+                    rootProject.file('prebuilts/libs/am_flags_lib.jar'),
+                    rootProject.file('prebuilts/libs/com_android_window_flags.jar'),
+                    rootProject.file('prebuilts/libs/com_android_systemui_flags.jar'),
+                    rootProject.file('prebuilts/libs/com_android_systemui_shared_flags.jar'),
+                    rootProject.file('prebuilts/libs/com_android_wm_shell_flags.jar'))
             if (subproject.name != 'flags') {
                 implementation rootProject.project(':flags')
             }
