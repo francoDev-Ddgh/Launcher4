@@ -116,11 +116,11 @@ subprojects { subproject ->
                 implementation rootProject.project(':flags')
             }
         }
-        subproject.tasks.withType(JavaCompile).configureEach {
-            classpath = subproject.files(FRAMEWORK_STUB_JAR, classpath)
+        subproject.tasks.withType(JavaCompile).configureEach { task ->
+            task.classpath = task.classpath + subproject.files(FRAMEWORK_STUB_JAR)
         }
-        subproject.tasks.withType(KotlinCompile).configureEach {
-            libraries.from(subproject.files(FRAMEWORK_STUB_JAR))
+        subproject.tasks.withType(KotlinCompile).configureEach { task ->
+            task.libraries.from(subproject.files(FRAMEWORK_STUB_JAR))
         }
     }
 }
