@@ -103,30 +103,14 @@ android {
     }
 }
 
-// The auxiliary AOSP libraries were originally built inside the AOSP tree where
-// the hidden framework APIs and the generated aconfig flags module are always
-// available. Reproduce that setup for every subproject here.
-final String FRAMEWORK_STUB_JAR = "${projectDir}/prebuilts/libs/framework-16.jar"
+// The auxiliary AOSP libraries expect the generated aconfig flags module to be
+// on the classpath, as it is inside the AOSP build tree.
 subprojects { subproject ->
     afterEvaluate {
         if (subproject.name != 'flags') {
             subproject.dependencies {
-                compileOnly files(FRAMEWORK_STUB_JAR)
                 implementation rootProject.project(':flags')
             }
-        }
-    }
-}
-gradle.projectsEvaluated {
-    subprojects.each { subproject ->
-        subproject.tasks.withType(JavaCompile).configureEach { task ->
-            def current = task.classpath
-            task.classpath = current == null
-                    ? subproject.files(FRAMEWORK_STUB_JAR)
-                    : subproject.files(FRAMEWORK_STUB_JAR, current)
-        }
-        subproject.tasks.withType(KotlinCompile).configureEach { task ->
-            task.libraries.from(subproject.files(FRAMEWORK_STUB_JAR))
         }
     }
 }
@@ -200,6 +184,4 @@ dependencies {
     implementation files('prebuilts/libs/view_capture.jar')
     implementation files('prebuilts/libs/view_capture_kotlin.jar')
     implementation files('prebuilts/libs/aconfig-annotations-lib.jar')
-
-    compileOnly files('prebuilts/libs/framework-16.jar')
 }
