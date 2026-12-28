@@ -108,9 +108,9 @@ android {
 final String FRAMEWORK_STUB_JAR = "${projectDir}/prebuilts/libs/framework-16.jar"
 subprojects { subproject ->
     afterEvaluate {
-        if (subproject.name != 'flags') {
-            subproject.dependencies {
-                compileOnly files(FRAMEWORK_STUB_JAR)
+        subproject.dependencies {
+            compileOnly files(FRAMEWORK_STUB_JAR)
+            if (subproject.name != 'flags') {
                 implementation rootProject.project(':flags')
             }
         }
@@ -118,9 +118,6 @@ subprojects { subproject ->
 }
 gradle.projectsEvaluated {
     subprojects.each { subproject ->
-        if (subproject.name == 'flags') {
-            return
-        }
         subproject.tasks.withType(JavaCompile).configureEach { task ->
             def current = task.classpath
             task.classpath = current == null
