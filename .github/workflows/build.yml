@@ -61,37 +61,8 @@ jobs:
                 /tmp/l3deps/systemUIPluginCore \
                 /tmp/l3deps/androidx-lib .
 
-      - name: Wire hidden framework APIs and complete generated flags
+      - name: Complete generated flags
         run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          PLATFORM_JAR="$SDK_ROOT/platforms/android-36/android.jar"
-          FRAMEWORK_JAR="$GITHUB_WORKSPACE/prebuilts/libs/framework-16.jar"
-          MERGED_JAR="$RUNNER_TEMP/android-framework-merged.jar"
-
-          # Build an android.jar that has both the hidden Android 16 framework
-          # classes (for compilation) and the SDK's framework resources (for AAPT2).
-          python3 - "$PLATFORM_JAR" "$FRAMEWORK_JAR" "$MERGED_JAR" <<'PY'
-          import sys
-          import zipfile
-
-          sdk_jar, framework_jar, merged_jar = sys.argv[1:4]
-          seen = set()
-          with zipfile.ZipFile(framework_jar, "r") as fw, \
-                  zipfile.ZipFile(sdk_jar, "r") as sdk, \
-                  zipfile.ZipFile(merged_jar, "w", zipfile.ZIP_DEFLATED) as out:
-              for info in fw.infolist():
-                  out.writestr(info, fw.read(info.filename))
-                  seen.add(info.filename)
-              for info in sdk.infolist():
-                  name = info.filename
-                  if name.endswith(".class") or name in seen:
-                      continue
-                  out.writestr(info, sdk.read(name))
-                  seen.add(name)
-          print("Merged hidden framework classes with SDK resources")
-          PY
-          cp "$MERGED_JAR" "$PLATFORM_JAR" || sudo cp "$MERGED_JAR" "$PLATFORM_JAR"
-
           # flagslib's checked-in Flags.java is missing some methods that already
           # exist in FeatureFlags/FeatureFlagsImpl. Generate the missing delegates.
           python3 - <<'PY'
