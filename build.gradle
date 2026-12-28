@@ -31,6 +31,13 @@ android {
         versionCode 1
         versionName "4.0"
 
+        buildConfigField "boolean", "IS_STUDIO_BUILD", "false"
+        buildConfigField "boolean", "QSB_ON_FIRST_SCREEN", "true"
+        buildConfigField "boolean", "IS_DEBUG_DEVICE", "false"
+        buildConfigField "boolean", "WIDGET_ON_FIRST_SCREEN", "true"
+        buildConfigField "boolean", "WIDGETS_ENABLED", "true"
+        buildConfigField "boolean", "NOTIFICATION_DOTS_ENABLED", "true"
+
         vectorDrawables.useSupportLibrary = true
     }
 
