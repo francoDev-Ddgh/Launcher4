@@ -61,6 +61,41 @@ jobs:
                 /tmp/l3deps/systemUIPluginCore \
                 /tmp/l3deps/androidx-lib .
 
+      - name: Wire hidden framework APIs and complete generated flags
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          PLATFORM_JAR="$SDK_ROOT/platforms/android-36/android.jar"
+          FRAMEWORK_JAR="$GITHUB_WORKSPACE/prebuilts/libs/framework-16.jar"
+          # Compile against the Android 16 framework jar (which includes hidden APIs)
+          # instead of the public SDK stub android.jar.
+          cp "$FRAMEWORK_JAR" "$PLATFORM_JAR" || sudo cp "$FRAMEWORK_JAR" "$PLATFORM_JAR"
+
+          # flagslib's checked-in Flags.java is missing some methods that already
+          # exist in FeatureFlags/FeatureFlagsImpl. Generate the missing delegates.
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          flags_dir = Path("flagslib/src/com/android/launcher3")
+          feature_flags = (flags_dir / "FeatureFlags.java").read_text()
+          flags_path = flags_dir / "Flags.java"
+          flags_src = flags_path.read_text()
+
+          methods = re.findall(r"boolean\s+(\w+)\s*\(\s*\)\s*;", feature_flags)
+          missing = [
+              m for m in methods
+              if not re.search(r"\b" + re.escape(m) + r"\s*\(\s*\)", flags_src)
+          ]
+          addition = "\n".join(
+              f"    public static boolean {m}() {{ return FEATURE_FLAGS.{m}(); }}"
+              for m in missing
+          )
+          idx = flags_src.rfind("}")
+          flags_src = flags_src[:idx] + addition + "\n" + flags_src[idx:]
+          flags_path.write_text(flags_src)
+          print("Added generated Flags methods:", ", ".join(missing) or "(none)")
+          PY
+
       - name: Build release APK with R8 (unsigned)
         run: gradle --no-daemon --stacktrace :assembleAospWithoutQuickstepRelease
 
