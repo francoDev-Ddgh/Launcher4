@@ -48,25 +48,37 @@ jobs:
             https://github.com/yuchuangu85/Launcher3.git /tmp/l3deps
           cd /tmp/l3deps
           git sparse-checkout set \
-            prebuilts/libs iconloaderlib animationlib shared wm_shared \
+            prebuilts/libs iconloaderlib animationlib \
             msdllib flagslib systemUIPluginCore androidx-lib
           cd "$GITHUB_WORKSPACE"
           cp -r /tmp/l3deps/prebuilts \
                 /tmp/l3deps/iconloaderlib \
                 /tmp/l3deps/animationlib \
-                /tmp/l3deps/shared \
-                /tmp/l3deps/wm_shared \
                 /tmp/l3deps/msdllib \
                 /tmp/l3deps/flagslib \
                 /tmp/l3deps/systemUIPluginCore \
                 /tmp/l3deps/androidx-lib .
 
+          # Use the AOSP 25Q1 (March 2025) sources matching this Launcher3 tree
+          # for the systemui libraries, keeping the Gradle scaffolding above.
+          AOSP_SYSUI="https://android.googlesource.com/platform/frameworks/libs/systemui/+archive/89da99e2435efec403883849efac27a137ae56f3"
+          for d in iconloaderlib animationlib msdllib; do
+            rm -rf "/tmp/aosp-$d" && mkdir -p "/tmp/aosp-$d"
+            curl -fsSL "$AOSP_SYSUI/$d.tar.gz" | tar -xz -C "/tmp/aosp-$d"
+            # Replace sources only; keep the standalone Gradle/AGP scaffolding.
+            rm -rf "$GITHUB_WORKSPACE/$d/src" "$GITHUB_WORKSPACE/$d/src_full_lib" \
+                   "$GITHUB_WORKSPACE/$d/res"
+            cp -a "/tmp/aosp-$d/src" "$GITHUB_WORKSPACE/$d/src"
+            if [ -d "/tmp/aosp-$d/src_full_lib" ]; then
+              cp -a "/tmp/aosp-$d/src_full_lib" "$GITHUB_WORKSPACE/$d/src_full_lib"
+            fi
+            if [ -d "/tmp/aosp-$d/res" ]; then
+              cp -a "/tmp/aosp-$d/res" "$GITHUB_WORKSPACE/$d/res"
+            fi
+          done
+
       - name: Complete generated flags
         run: |
-          # Use the newer prebuilt flag jars for systemui/wm.shell and drop the
-          # stale, partial copies checked into flagslib.
-          rm -rf flagslib/src/com/android/wm/shell flagslib/src/com/android/systemui
-
           # flagslib's checked-in Flags.java files are missing some methods that
           # already exist in their sibling FeatureFlags. Generate the delegates.
           python3 - <<'PY'

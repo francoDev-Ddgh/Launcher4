@@ -119,10 +119,7 @@ subprojects { subproject ->
             compileOnly files(FRAMEWORK_STUB_JAR)
             implementation files(
                     rootProject.file('prebuilts/libs/am_flags_lib.jar'),
-                    rootProject.file('prebuilts/libs/com_android_window_flags.jar'),
-                    rootProject.file('prebuilts/libs/com_android_systemui_flags.jar'),
-                    rootProject.file('prebuilts/libs/com_android_systemui_shared_flags.jar'),
-                    rootProject.file('prebuilts/libs/com_android_wm_shell_flags.jar'))
+                    rootProject.file('prebuilts/libs/com_android_window_flags.jar'))
             if (subproject.name != 'flags') {
                 implementation rootProject.project(':flags')
             }
@@ -195,16 +192,12 @@ dependencies {
 
     implementation project(':IconLoader')
     implementation project(':Animation')
-    implementation project(':WMShared')
     implementation project(':msdl')
     implementation project(':flags')
 
     implementation files('prebuilts/libs/SystemUI-statsd.jar')
     implementation files('prebuilts/libs/am_flags_lib.jar')
     implementation files('prebuilts/libs/com_android_window_flags.jar')
-    implementation files('prebuilts/libs/com_android_systemui_flags.jar')
-    implementation files('prebuilts/libs/com_android_systemui_shared_flags.jar')
-    implementation files('prebuilts/libs/com_android_wm_shell_flags.jar')
     implementation files('prebuilts/libs/PlatformAnimationLib.jar')
     implementation files('prebuilts/libs/PlatformAnimationLib_kotlin.jar')
     implementation files('prebuilts/libs/PluginAnnotationLib.jar')

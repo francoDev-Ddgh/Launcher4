@@ -22,12 +22,6 @@ project(':IconLoader').projectDir = new File(rootDir, 'iconloaderlib')
 include ':Animation'
 project(':Animation').projectDir = new File(rootDir, 'animationlib')
 
-include ':Shared'
-project(':Shared').projectDir = new File(rootDir, 'shared')
-
-include ':WMShared'
-project(':WMShared').projectDir = new File(rootDir, 'wm_shared')
-
 include ':msdl'
 project(':msdl').projectDir = new File(rootDir, 'msdllib')
 
