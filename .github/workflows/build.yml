@@ -106,6 +106,20 @@ jobs:
               flags_src = flags_src[:idx] + addition + "\n" + flags_src[idx:]
               flags_path.write_text(flags_src)
               print(f"{flags_path}: added {', '.join(missing)}")
+
+          # Restore legacy flag methods referenced by this 25Q1 Launcher3 tree
+          # that were removed from the newer generated flag sources.
+          wm_flags = Path("flagslib/src/com/android/wm/shell/Flags.java")
+          if wm_flags.exists():
+              src = wm_flags.read_text()
+              for name in ("enableBubbleBarInPersistentTaskBar",):
+                  if not re.search(r"\b" + name + r"\s*\(", src):
+                      idx = src.rfind("}")
+                      src = src[:idx] + (
+                          f"    public static boolean {name}() {{ return false; }}\n"
+                      ) + src[idx:]
+                      print(f"{wm_flags}: restored legacy {name}")
+              wm_flags.write_text(src)
           PY
 
       - name: Build release APK with R8 (unsigned)
