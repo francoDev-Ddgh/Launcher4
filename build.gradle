@@ -116,8 +116,15 @@ subprojects { subproject ->
                 implementation rootProject.project(':flags')
             }
         }
+    }
+}
+gradle.projectsEvaluated {
+    subprojects.each { subproject ->
         subproject.tasks.withType(JavaCompile).configureEach { task ->
-            task.classpath = task.classpath + subproject.files(FRAMEWORK_STUB_JAR)
+            def current = task.classpath
+            task.classpath = current == null
+                    ? subproject.files(FRAMEWORK_STUB_JAR)
+                    : subproject.files(FRAMEWORK_STUB_JAR, current)
         }
         subproject.tasks.withType(KotlinCompile).configureEach { task ->
             task.libraries.from(subproject.files(FRAMEWORK_STUB_JAR))
