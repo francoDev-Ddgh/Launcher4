@@ -1,0 +1,63 @@
+Launcher4
+=========
+
+This product is based on Launcher3 from the Android Open Source Project
+(AOSP), 25Q1 release (BP1A.250305.020).
+
+Copyright (C) The Android Open Source Project and contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+See the LICENSE file distributed with this product for the full text.
+
+MODIFICATIONS FROM THE AOSP ORIGINAL
+------------------------------------
+The following changes were made to the original AOSP sources to produce
+Launcher4 (see Apache License 2.0, section 4(b)):
+
+  * Converted from a privileged/system build to a standalone, regular
+    (non-privileged) app: removed privileged/system wiring, the debuggable
+    flag, the test information provider, and hidden SystemProperties
+    reflection; removed the Quickstep and Go variants.
+  * Added a standalone Gradle build (build.gradle, settings.gradle,
+    gradle/libs.versions.toml, gradle.properties) and a GitHub Actions
+    workflow (.github/workflows/build.yml) that builds an unsigned release
+    APK with aggressive R8/ProGuard minification and resource shrinking.
+  * Added ProGuard/R8 rules (proguard-rules.pro, proguard.flags), including
+    keeps for Protobuf messages whose fields are accessed reflectively.
+  * Manifest changes: added the android.intent.category.LAUNCHER category
+    to the main launcher activity so the app can also be opened from the
+    app drawer; cleaned permissions for a non-privileged app.
+  * Identity/branding changes: applicationId set to
+    com.dev.franco.launcher4 (the Java namespace and internal,
+    non-visible identifiers remain com.android.launcher3 for
+    compatibility of preferences, backups and shortcuts); visible app
+    name set to "Launcher4"; new launcher icon replaces the AOSP one.
+  * Auxiliary AOSP libraries (icon loader, animation, MSDL, flags) are
+    fetched at CI time and patched locally only in the CI workspace.
+
+THIRD-PARTY COMPONENTS
+----------------------
+This product also contains third-party libraries used under their own
+licenses (generally Apache License 2.0, unless otherwise noted), including
+AndroidX, Material Components, Kotlin, Protobuf, Dagger, Lottie, and
+AOSP prebuilt libraries consumed by the build. Their copyright notices
+are retained in their respective sources.
+
+TRADEMARKS
+----------
+Android is a trademark of Google LLC. Other Google marks referred to in
+this NOTICE are the property of their respective owners. This product is
+not affiliated with or endorsed by Google or the Android Open Source
+Project. "Launcher3" is used only to describe the origin of the derived
+code, as permitted by the Apache License 2.0, section 6.

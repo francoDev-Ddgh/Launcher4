@@ -2,7 +2,7 @@ name: Build Launcher4 Release
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, experimentos]
   pull_request:
   workflow_dispatch:
 

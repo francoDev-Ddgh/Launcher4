@@ -17,9 +17,9 @@
     <!-- Miscellaneous -->
     <bool name="config_largeHeap">false</bool>
 
-    <!-- A string pointer to the original app name string. This allows derived projects to
-     easily override the app name without providing all translations -->
-    <string name="derived_app_name" translatable="false">@string/app_name</string>
+    <!-- Launcher4: fixed product name for every locale (derived projects override
+     the AOSP app_name here instead of editing all translations). -->
+    <string name="derived_app_name" translatable="false">Launcher4</string>
 
     <!-- String representing the intent to delete a package.-->
     <string name="delete_package_intent" translatable="false">#Intent;action=android.intent.action.DELETE;launchFlags=0x10800000;end</string>

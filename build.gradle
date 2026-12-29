@@ -25,7 +25,7 @@ android {
     compileSdkVersion COMPILE_SDK
 
     defaultConfig {
-        applicationId 'com.android.launcher3'
+        applicationId 'com.dev.franco.launcher4'
         minSdkVersion 31
         targetSdkVersion 36
         versionCode 1
@@ -59,8 +59,8 @@ android {
     productFlavors {
         aosp {
             dimension "app"
-            applicationId 'com.android.launcher3'
-            testApplicationId 'com.android.launcher3.tests'
+            applicationId 'com.dev.franco.launcher4'
+            testApplicationId 'com.dev.franco.launcher4.tests'
         }
         withoutQuickstep {
             dimension "recents"
