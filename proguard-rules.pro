@@ -16,6 +16,18 @@
 -dontwarn android.util.StatsEvent$Builder
 -dontwarn dalvik.system.CloseGuard
 
+# Protobuf (lite and nano) messages access their fields reflectively by name
+# (e.g. LauncherAtom$WorkspaceContainer.pageIndex_). Without these keeps R8
+# strips the unused-looking fields and the launcher crashes on first launch
+# event. Keep class and member names for every generated message type.
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+-keep class * extends com.google.protobuf.nano.MessageNano { *; }
+-keep class com.android.launcher3.logger.** { *; }
+-keep class com.android.launcher3.tracing.** { *; }
+-keep class com.android.launcher3.userevent.nano.** { *; }
+-keep class com.android.launcher3.model.nano.** { *; }
+-dontwarn com.google.protobuf.**
+
 # Keep the metadata R8/reflection-based frameworks need at runtime.
 -keepattributes Signature,InnerClasses,EnclosingMethod,AnnotationDefault
 -keepattributes *Annotation*
