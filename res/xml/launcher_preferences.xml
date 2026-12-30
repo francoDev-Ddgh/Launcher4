@@ -37,6 +37,28 @@
         launcher:logIdOn="613"
         launcher:logIdOff="614" />
 
+    <!-- Launcher4: free-form home screen grid size (max 20 rows x 10 columns).
+         Applied when leaving settings; see SettingsActivity. -->
+    <PreferenceCategory
+        android:key="pref_custom_grid_category"
+        android:title="@string/grid_size_category_title">
+
+        <SeekBarPreference
+            android:key="pref_custom_grid_rows"
+            android:title="@string/custom_grid_rows_title"
+            android:defaultValue="5"
+            launcher:min="2"
+            android:max="20" />
+
+        <SeekBarPreference
+            android:key="pref_custom_grid_columns"
+            android:title="@string/custom_grid_columns_title"
+            android:defaultValue="5"
+            launcher:min="2"
+            android:max="10" />
+
+    </PreferenceCategory>
+
     <!--
       LAUNCHER_HOME_SCREEN_ROTATION_ENABLED(615)
       LAUNCHER_HOME_SCREEN_ROTATION_DISABLED(616)

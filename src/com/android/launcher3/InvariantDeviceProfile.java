@@ -16,6 +16,8 @@
 
 package com.android.launcher3;
 
+import static com.android.launcher3.LauncherPrefs.CUSTOM_GRID_COLUMNS;
+import static com.android.launcher3.LauncherPrefs.CUSTOM_GRID_ROWS;
 import static com.android.launcher3.LauncherPrefs.DB_FILE;
 import static com.android.launcher3.LauncherPrefs.FIXED_LANDSCAPE_MODE;
 import static com.android.launcher3.LauncherPrefs.GRID_NAME;
@@ -89,6 +91,14 @@ public class InvariantDeviceProfile implements SafeCloseable {
             new MainThreadInitializedObject<>(InvariantDeviceProfile::new);
 
     public static final String GRID_NAME_PREFS_KEY = "idp_grid_name";
+
+    /** Custom grid override set from launcher settings (see SettingsActivity). */
+    public static final String CUSTOM_GRID_ROWS_PREFS_KEY = "pref_custom_grid_rows";
+    public static final String CUSTOM_GRID_COLUMNS_PREFS_KEY = "pref_custom_grid_columns";
+    public static final int MIN_CUSTOM_GRID_ROWS = 2;
+    public static final int MAX_CUSTOM_GRID_ROWS = 20;
+    public static final int MIN_CUSTOM_GRID_COLUMNS = 2;
+    public static final int MAX_CUSTOM_GRID_COLUMNS = 10;
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_PHONE, TYPE_MULTI_DISPLAY, TYPE_TABLET})
@@ -492,6 +502,10 @@ public class InvariantDeviceProfile implements SafeCloseable {
         // Supported overrides: numRows, numColumns, iconSize
         applyPartnerDeviceProfileOverrides(context, metrics);
 
+        // Launcher4 settings: free-form grid override (rows/columns) on top of
+        // the predefined profile sizes (icons, paddings, spacing).
+        applyCustomGridOverrides(context);
+
         final List<DeviceProfile> localSupportedProfiles = new ArrayList<>();
         defaultWallpaperSize = new Point(displayInfo.currentSize);
         SparseArray<DotRenderer> dotRendererCache = new SparseArray<>();
@@ -548,9 +562,20 @@ public class InvariantDeviceProfile implements SafeCloseable {
      * migration.
      */
     public void setCurrentGrid(Context context, String newGridName) {
+        // Selecting a predefined grid clears any custom rows/columns override.
+        LauncherPrefs.get(context).remove(CUSTOM_GRID_ROWS, CUSTOM_GRID_COLUMNS);
         LauncherPrefs.get(context).put(GRID_NAME, newGridName);
         MAIN_EXECUTOR.execute(() -> {
             Trace.beginSection("InvariantDeviceProfile#setCurrentGrid");
+            onConfigChanged(context.getApplicationContext());
+            Trace.endSection();
+        });
+    }
+
+    /** Rebuilds the current profile (applying any custom grid override) and notifies listeners. */
+    public void reloadCurrentGrid(Context context) {
+        MAIN_EXECUTOR.execute(() -> {
+            Trace.beginSection("InvariantDeviceProfile#reloadCurrentGrid");
             onConfigChanged(context.getApplicationContext());
             Trace.endSection();
         });
@@ -827,6 +852,32 @@ public class InvariantDeviceProfile implements SafeCloseable {
         } catch (Resources.NotFoundException ex) {
             Log.e(TAG, "Invalid Partner grid resource!", ex);
         }
+    }
+
+    /**
+     * Applies the free-form grid size chosen in launcher settings, if any.
+     * Sizes are clamped to [MIN_CUSTOM_GRID_ROWS..MAX_CUSTOM_GRID_ROWS] rows and
+     * [MIN_CUSTOM_GRID_COLUMNS..MAX_CUSTOM_GRID_COLUMNS] columns. Each custom size
+     * gets its own database file so the standard grid migration can move items
+     * between sizes (same file would force a database reset on resize).
+     */
+    private void applyCustomGridOverrides(Context context) {
+        int rows = LauncherPrefs.get(context).get(CUSTOM_GRID_ROWS);
+        int columns = LauncherPrefs.get(context).get(CUSTOM_GRID_COLUMNS);
+        if (rows < MIN_CUSTOM_GRID_ROWS || columns < MIN_CUSTOM_GRID_COLUMNS) {
+            return;
+        }
+        rows = Math.min(rows, MAX_CUSTOM_GRID_ROWS);
+        columns = Math.min(columns, MAX_CUSTOM_GRID_COLUMNS);
+
+        numRows = rows;
+        numColumns = columns;
+        numSearchContainerColumns = Math.min(Math.max(numSearchContainerColumns, 1), columns);
+        numShownHotseatIcons = columns;
+        numDatabaseHotseatIcons = columns;
+        numAllAppsColumns = columns;
+        numDatabaseAllAppsColumns = columns;
+        dbFile = "launcher_custom_" + rows + "_by_" + columns + ".db";
     }
 
     private static float dist(float x0, float y0, float x1, float y1) {

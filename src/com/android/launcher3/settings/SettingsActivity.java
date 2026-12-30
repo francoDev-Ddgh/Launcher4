@@ -22,6 +22,8 @@ import static androidx.preference.PreferenceFragmentCompat.ARG_PREFERENCE_ROOT;
 
 import static com.android.launcher3.BuildConfig.IS_DEBUG_DEVICE;
 import static com.android.launcher3.BuildConfig.IS_STUDIO_BUILD;
+import static com.android.launcher3.InvariantDeviceProfile.CUSTOM_GRID_COLUMNS_PREFS_KEY;
+import static com.android.launcher3.InvariantDeviceProfile.CUSTOM_GRID_ROWS_PREFS_KEY;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_MULTI_DISPLAY;
 import static com.android.launcher3.InvariantDeviceProfile.TYPE_TABLET;
 import static com.android.launcher3.states.RotationHelper.ALLOW_ROTATION_PREFERENCE_KEY;
@@ -50,6 +52,7 @@ import androidx.preference.PreferenceFragmentCompat.OnPreferenceStartScreenCallb
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceGroup.PreferencePositionCallback;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.SeekBarPreference;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.BuildConfig;
@@ -172,6 +175,8 @@ public class SettingsActivity extends FragmentActivity
 
         private boolean mRestartOnResume = false;
 
+        private boolean mCustomGridDirty = false;
+
         private String mHighLightKey;
 
         private boolean mPreferenceHighlighted = false;
@@ -207,6 +212,8 @@ public class SettingsActivity extends FragmentActivity
                 }
             }
 
+            initCustomGridPreferences();
+
             // If the target preference is not in the current preference screen, find the parent
             // preference screen that contains the target preference and set it as the preference
             // screen.
@@ -227,6 +234,57 @@ public class SettingsActivity extends FragmentActivity
             if (getActivity() != null && !TextUtils.isEmpty(getPreferenceScreen().getTitle())) {
                 getActivity().setTitle(getPreferenceScreen().getTitle());
             }
+        }
+
+        /**
+         * Wires the custom grid size sliders (category children are not visited by
+         * {@link #initPreference}). Values persist immediately; the new grid is
+         * applied once when leaving settings (see {@link #onStop()}), so dragging
+         * a slider does not reload the launcher repeatedly.
+         */
+        private void initCustomGridPreferences() {
+            SeekBarPreference rowsPref = findPreference(CUSTOM_GRID_ROWS_PREFS_KEY);
+            SeekBarPreference columnsPref = findPreference(CUSTOM_GRID_COLUMNS_PREFS_KEY);
+            if (rowsPref == null || columnsPref == null || getContext() == null) {
+                return;
+            }
+
+            InvariantDeviceProfile idp = InvariantDeviceProfile.INSTANCE.get(getContext());
+            rowsPref.setMin(InvariantDeviceProfile.MIN_CUSTOM_GRID_ROWS);
+            rowsPref.setMax(InvariantDeviceProfile.MAX_CUSTOM_GRID_ROWS);
+            rowsPref.setShowSeekBarValue(true);
+            columnsPref.setMin(InvariantDeviceProfile.MIN_CUSTOM_GRID_COLUMNS);
+            columnsPref.setMax(InvariantDeviceProfile.MAX_CUSTOM_GRID_COLUMNS);
+            columnsPref.setShowSeekBarValue(true);
+
+            // On first run, seed the sliders with the active grid size.
+            if (!getPreferenceManager().getSharedPreferences()
+                    .contains(CUSTOM_GRID_ROWS_PREFS_KEY)) {
+                rowsPref.setValue(clamp(idp.numRows,
+                        InvariantDeviceProfile.MIN_CUSTOM_GRID_ROWS,
+                        InvariantDeviceProfile.MAX_CUSTOM_GRID_ROWS));
+            }
+            if (!getPreferenceManager().getSharedPreferences()
+                    .contains(CUSTOM_GRID_COLUMNS_PREFS_KEY)) {
+                columnsPref.setValue(clamp(idp.numColumns,
+                        InvariantDeviceProfile.MIN_CUSTOM_GRID_COLUMNS,
+                        InvariantDeviceProfile.MAX_CUSTOM_GRID_COLUMNS));
+            }
+
+            rowsPref.setSummary(String.valueOf(rowsPref.getValue()));
+            columnsPref.setSummary(String.valueOf(columnsPref.getValue()));
+
+            Preference.OnPreferenceChangeListener listener = (pref, newValue) -> {
+                mCustomGridDirty = true;
+                pref.setSummary(String.valueOf(newValue));
+                return true;
+            };
+            rowsPref.setOnPreferenceChangeListener(listener);
+            columnsPref.setOnPreferenceChangeListener(listener);
+        }
+
+        private static int clamp(int value, int min, int max) {
+            return Math.min(max, Math.max(min, value));
         }
 
         private boolean isKeyInPreferenceGroup(String targetKey, PreferenceGroup parent) {
@@ -296,6 +354,10 @@ public class SettingsActivity extends FragmentActivity
             switch (preference.getKey()) {
                 case NOTIFICATION_DOTS_PREFERENCE_KEY:
                     return BuildConfig.NOTIFICATION_DOTS_ENABLED;
+                case CUSTOM_GRID_ROWS_PREFS_KEY:
+                case CUSTOM_GRID_COLUMNS_PREFS_KEY:
+                    // Configured in initCustomGridPreferences() (category children).
+                    return true;
                 case ALLOW_ROTATION_PREFERENCE_KEY:
                     if (Flags.oneGridSpecs()) {
                         return false;
@@ -352,6 +414,18 @@ public class SettingsActivity extends FragmentActivity
 
             if (mRestartOnResume) {
                 recreateActivityNow();
+            }
+        }
+
+        @Override
+        public void onStop() {
+            super.onStop();
+            if (mCustomGridDirty) {
+                mCustomGridDirty = false;
+                if (getContext() != null) {
+                    InvariantDeviceProfile.INSTANCE.get(getContext())
+                            .reloadCurrentGrid(getContext());
+                }
             }
         }
 

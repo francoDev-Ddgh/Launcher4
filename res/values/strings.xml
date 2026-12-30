@@ -319,6 +319,13 @@
     <string name="msg_disabled_by_admin">Disabled by your admin</string>
 
     <!-- Strings for settings -->
+    <!-- Category title for the home screen grid settings. [CHAR LIMIT=50] -->
+    <string name="grid_size_category_title">Home screen grid</string>
+    <!-- Title for the custom grid rows setting. [CHAR LIMIT=50] -->
+    <string name="custom_grid_rows_title">Rows</string>
+    <!-- Title for the custom grid columns setting. [CHAR LIMIT=50] -->
+    <string name="custom_grid_columns_title">Columns</string>
+
     <!-- Title for Allow Rotation setting. [CHAR LIMIT=50] -->
     <string name="allow_rotation_title">Allow home screen rotation</string>
     <!-- Text explaining when the home screen will get rotated. [CHAR LIMIT=100] -->
