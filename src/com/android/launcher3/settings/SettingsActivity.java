@@ -64,6 +64,8 @@ import com.android.launcher3.states.RotationHelper;
 import com.android.launcher3.util.DisplayController;
 import com.android.launcher3.util.SettingsCache;
 
+import java.util.Locale;
+
 /**
  * Settings activity for Launcher. Currently implements the following setting: Allow rotation
  */
@@ -76,6 +78,9 @@ public class SettingsActivity extends FragmentActivity
     public static final String FIXED_LANDSCAPE_MODE = "pref_fixed_landscape_mode";
 
     private static final String NOTIFICATION_DOTS_PREFERENCE_KEY = "pref_icon_badging";
+
+    private static final String CUSTOM_GRID_SCREEN_KEY = "pref_custom_grid";
+    private static final String CUSTOM_GRID_PREVIEW_KEY = "pref_custom_grid_preview";
 
     public static final String EXTRA_FRAGMENT_ARGS = ":settings:fragment_args";
 
@@ -243,6 +248,9 @@ public class SettingsActivity extends FragmentActivity
          * a slider does not reload the launcher repeatedly.
          */
         private void initCustomGridPreferences() {
+            // Root screen: show the active size ("5 × 5") on the submenu entry.
+            updateCustomGridSummary();
+
             SeekBarPreference rowsPref = findPreference(CUSTOM_GRID_ROWS_PREFS_KEY);
             SeekBarPreference columnsPref = findPreference(CUSTOM_GRID_COLUMNS_PREFS_KEY);
             if (rowsPref == null || columnsPref == null || getContext() == null) {
@@ -274,13 +282,45 @@ public class SettingsActivity extends FragmentActivity
             rowsPref.setSummary(String.valueOf(rowsPref.getValue()));
             columnsPref.setSummary(String.valueOf(columnsPref.getValue()));
 
+            final GridSizePreviewPreference previewPref =
+                    findPreference(CUSTOM_GRID_PREVIEW_KEY);
+            if (previewPref != null) {
+                previewPref.setGridSize(rowsPref.getValue(), columnsPref.getValue());
+            }
+
             Preference.OnPreferenceChangeListener listener = (pref, newValue) -> {
                 mCustomGridDirty = true;
                 pref.setSummary(String.valueOf(newValue));
+                if (previewPref != null) {
+                    int rows = pref == rowsPref
+                            ? (Integer) newValue : rowsPref.getValue();
+                    int columns = pref == columnsPref
+                            ? (Integer) newValue : columnsPref.getValue();
+                    previewPref.setGridSize(rows, columns);
+                }
                 return true;
             };
             rowsPref.setOnPreferenceChangeListener(listener);
             columnsPref.setOnPreferenceChangeListener(listener);
+        }
+
+        /** Sets the "5 × 5" summary on the custom grid submenu entry (root screen only). */
+        private void updateCustomGridSummary() {
+            PreferenceScreen gridScreen = findPreference(CUSTOM_GRID_SCREEN_KEY);
+            if (gridScreen == null || getContext() == null
+                    || getPreferenceManager() == null
+                    || getPreferenceManager().getSharedPreferences() == null) {
+                return;
+            }
+            InvariantDeviceProfile idp = InvariantDeviceProfile.INSTANCE.get(getContext());
+            android.content.SharedPreferences prefs =
+                    getPreferenceManager().getSharedPreferences();
+            int rows = prefs.contains(CUSTOM_GRID_ROWS_PREFS_KEY)
+                    ? prefs.getInt(CUSTOM_GRID_ROWS_PREFS_KEY, idp.numRows) : idp.numRows;
+            int columns = prefs.contains(CUSTOM_GRID_COLUMNS_PREFS_KEY)
+                    ? prefs.getInt(CUSTOM_GRID_COLUMNS_PREFS_KEY, idp.numColumns)
+                    : idp.numColumns;
+            gridScreen.setSummary(String.format(Locale.US, "%d × %d", columns, rows));
         }
 
         private static int clamp(int value, int min, int max) {
@@ -403,6 +443,7 @@ public class SettingsActivity extends FragmentActivity
         @Override
         public void onResume() {
             super.onResume();
+            updateCustomGridSummary();
 
             if (isAdded() && !mPreferenceHighlighted) {
                 PreferenceHighlighter highlighter = createHighlighter();
